@@ -1,0 +1,24 @@
+const express = require('express');
+const db = require('../db');
+const { requireAuth, requireRole } = require('../middleware');
+const { audit, wrap } = require('../helpers');
+
+const router = express.Router();
+router.use(requireAuth);
+
+router.get('/', wrap(async (req, res) => {
+  const org = db.prepare('SELECT id, name, address, created_at FROM organizations LIMIT 1').get();
+  res.json({ organization: org });
+}));
+
+router.put('/', requireRole('admin'), wrap(async (req, res) => {
+  const { name, address } = req.body || {};
+  if (!name) return res.status(400).json({ error: 'Organization name required' });
+  const org = db.prepare('SELECT id FROM organizations LIMIT 1').get();
+  db.prepare("UPDATE organizations SET name = ?, address = ?, updated_at = datetime('now') WHERE id = ?")
+    .run(String(name).trim(), address || '', org.id);
+  audit(req.user.id, 'org.update', 'organization', org.id);
+  res.json({ ok: true });
+}));
+
+module.exports = router;
