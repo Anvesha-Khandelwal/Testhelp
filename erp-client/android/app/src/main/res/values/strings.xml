@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">EduManager</string>
-    <string name="title_activity_main">EduManager</string>
+    <string name="app_name">Career Line Coaching</string>
+    <string name="title_activity_main">Career Line Coaching</string>
     <string name="package_name">com.edumanager.app</string>
     <string name="custom_url_scheme">com.edumanager.app</string>
 </resources>

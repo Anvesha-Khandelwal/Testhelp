@@ -227,8 +227,8 @@ function extractTextFromBuffer(buffer, originalName = '', mimeType = '') {
   return '';
 }
 
-function findRepeatsForQuestions(questions, { subject = '', exclude_test_id = null, exclude_paper_id = null, user }) {
-  const allowed = accessibleClassIds(user);
+async function findRepeatsForQuestions(questions, { subject = '', exclude_test_id = null, exclude_paper_id = null, user }) {
+  const allowed = await accessibleClassIds(user);
   const params = [];
   const where = ['1=1'];
   if (user.role !== 'admin') {
@@ -249,7 +249,7 @@ function findRepeatsForQuestions(questions, { subject = '', exclude_test_id = nu
     params.push(Number(exclude_paper_id));
   }
 
-  const existing = db.prepare(`
+  const existing = await db.all(`
     SELECT q.id, q.paper_id, q.test_id, q.subject, q.class_id, q.question_no, q.question_text,
       q.normalized_text, q.topic, q.marks, q.difficulty, q.asked_date,
       t.name AS test_name, t.test_code, t.test_date,
@@ -261,7 +261,7 @@ function findRepeatsForQuestions(questions, { subject = '', exclude_test_id = nu
     LEFT JOIN classes c ON c.id = q.class_id
     WHERE ${where.join(' AND ')}
     ORDER BY q.asked_date DESC, q.id DESC
-  `).all(...params);
+  `, ...params);
 
   const preppedExisting = existing.map(row => ({
     ...row,
@@ -332,7 +332,7 @@ function findRepeatsForQuestions(questions, { subject = '', exclude_test_id = nu
 // ---- List question papers ----
 router.get('/', wrap(async (req, res) => {
   const { q = '', subject = '', class_id = '', test_id = '' } = req.query;
-  const allowed = accessibleClassIds(req.user);
+  const allowed = await accessibleClassIds(req.user);
   const where = ['1=1'];
   const params = [];
 
@@ -350,11 +350,11 @@ router.get('/', wrap(async (req, res) => {
   if (test_id) { where.push('p.test_id = ?'); params.push(Number(test_id)); }
   if (q) {
     const like = `%${q}%`;
-    where.push('(p.title LIKE ? OR p.subject LIKE ? OR p.file_name LIKE ? OR p.extracted_text LIKE ?)');
+    where.push('(LOWER(p.title) LIKE LOWER(?) OR LOWER(p.subject) LIKE LOWER(?) OR LOWER(p.file_name) LIKE LOWER(?) OR LOWER(p.extracted_text) LIKE LOWER(?))');
     params.push(like, like, like, like);
   }
 
-  const rows = db.prepare(`
+  const rows = await db.all(`
     SELECT p.id, p.test_id, p.title, p.subject, p.class_id, p.paper_date, p.file_name, p.mime_type,
       p.file_size, CASE WHEN p.file_data IS NOT NULL THEN 1 ELSE 0 END AS has_file,
       p.notes, p.uploaded_by, p.created_at,
@@ -369,7 +369,7 @@ router.get('/', wrap(async (req, res) => {
     WHERE ${where.join(' AND ')}
     ORDER BY p.paper_date DESC, p.id DESC
     LIMIT 200
-  `).all(...params);
+  `, ...params);
 
   res.json({ papers: rows });
 }));
@@ -377,7 +377,7 @@ router.get('/', wrap(async (req, res) => {
 // ---- Browse previous questions (to keep in mind what already came in last test) ----
 router.get('/questions', wrap(async (req, res) => {
   const { subject = '', class_id = '', q = '', exclude_test_id = '', limit = '150' } = req.query;
-  const allowed = accessibleClassIds(req.user);
+  const allowed = await accessibleClassIds(req.user);
   const where = ['1=1'];
   const params = [];
 
@@ -400,7 +400,7 @@ router.get('/questions', wrap(async (req, res) => {
   }
 
   const lim = Math.min(Math.max(Number(limit) || 150, 1), 300);
-  const questions = db.prepare(`
+  const questions = await db.all(`
     SELECT tq.id, tq.paper_id, tq.test_id, tq.subject, tq.class_id, tq.question_no,
       tq.question_text, tq.topic, tq.marks, tq.difficulty, tq.asked_date,
       t.name AS test_name, t.test_code, t.test_date,
@@ -413,10 +413,10 @@ router.get('/questions', wrap(async (req, res) => {
     WHERE ${where.join(' AND ')}
     ORDER BY COALESCE(t.test_date, p.paper_date, tq.asked_date) DESC, tq.id DESC
     LIMIT ?
-  `).all(...params, lim);
+  `, ...params, lim);
 
   // Also summarize most recent papers/tests for quick "Last Test" context
-  const recentTests = db.prepare(`
+  const recentTests = await db.all(`
     SELECT COALESCE(t.id, p.id) AS ref_id,
       CASE WHEN t.id IS NOT NULL THEN 'test' ELSE 'paper' END AS kind,
       COALESCE(t.name, p.title) AS title,
@@ -428,10 +428,10 @@ router.get('/questions', wrap(async (req, res) => {
     LEFT JOIN tests t ON t.id = tq.test_id
     LEFT JOIN question_papers p ON p.id = tq.paper_id
     WHERE ${where.join(' AND ')}
-    GROUP BY CASE WHEN t.id IS NOT NULL THEN 't-' || t.id ELSE 'p-' || p.id END
+    GROUP BY t.id, t.name, t.test_code, t.subject, t.test_date, p.id, p.title, p.subject, p.paper_date
     ORDER BY date DESC
     LIMIT 6
-  `).all(...params);
+  `, ...params);
 
   res.json({ questions, recent_sources: recentTests });
 }));
@@ -461,7 +461,7 @@ router.post('/parse-and-check', upload.single('file'), wrap(async (req, res) => 
     questions = parseQuestionsFromText(extractedText);
   }
 
-  const check = findRepeatsForQuestions(questions, {
+  const check = await findRepeatsForQuestions(questions, {
     subject: b.subject || '',
     exclude_test_id: b.exclude_test_id || null,
     exclude_paper_id: b.exclude_paper_id || null,
@@ -485,14 +485,18 @@ router.post('/', requirePerm('can_create_tests'), upload.single('file'), wrap(as
 
   const testId = b.test_id ? Number(b.test_id) : null;
   let classId = b.class_id ? Number(b.class_id) : null;
-  if (classId && !canAccessClass(req.user, classId)) {
+  if (classId && !(await canAccessClass(req.user, classId))) {
     return res.status(403).json({ error: 'No access to selected class' });
   }
   if (testId) {
-    const t = db.prepare('SELECT * FROM tests WHERE id = ?').get(testId);
+    const t = await db.get('SELECT * FROM tests WHERE id = ?', testId);
     if (!t) return res.status(404).json({ error: 'Linked test not found' });
-    const tc = db.prepare('SELECT class_id FROM test_classes WHERE test_id = ?').all(testId);
-    if (!tc.some(r => canAccessClass(req.user, r.class_id))) {
+    const tc = await db.all('SELECT class_id FROM test_classes WHERE test_id = ?', testId);
+    let hasAccess = false;
+    for (const r of tc) {
+      if (await canAccessClass(req.user, r.class_id)) { hasAccess = true; break; }
+    }
+    if (!hasAccess) {
       return res.status(403).json({ error: 'No access to linked test' });
     }
     if (!classId && tc.length === 1) classId = tc[0].class_id;
@@ -515,17 +519,17 @@ router.post('/', requirePerm('can_create_tests'), upload.single('file'), wrap(as
   }
 
   const paperDate = b.paper_date || new Date().toISOString().slice(0, 10);
-  const repeatCheck = findRepeatsForQuestions(questions, {
+  const repeatCheck = await findRepeatsForQuestions(questions, {
     subject,
     exclude_test_id: testId,
     user: req.user
   });
 
-  const paperId = db.transaction(() => {
-    const info = db.prepare(`
+  const paperId = await db.tx(async (tx) => {
+    const info = await tx.run(`
       INSERT INTO question_papers (test_id, title, subject, class_id, paper_date, file_name, mime_type, file_size, file_data, extracted_text, notes, uploaded_by)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-    `).run(
+    `,
       testId,
       title,
       subject,
@@ -540,21 +544,22 @@ router.post('/', requirePerm('can_create_tests'), upload.single('file'), wrap(as
       req.user.id
     );
     const pid = info.lastInsertRowid;
-    const insQ = db.prepare(`
+    const insQSql = `
       INSERT INTO test_questions (paper_id, test_id, subject, class_id, question_no, question_text, normalized_text, topic, marks, difficulty, asked_date, created_by)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-    `);
-    questions.forEach((q, idx) => {
+    `;
+    for (let idx = 0; idx < questions.length; idx++) {
+      const q = questions[idx];
       const qText = typeof q === 'string' ? q.trim() : String(q.question_text || '').trim();
-      if (!qText) return;
+      if (!qText) continue;
       const qNo = (typeof q === 'object' && q.question_no) ? String(q.question_no).trim() : `Q${idx + 1}`;
       const diff = (typeof q === 'object' && ['easy', 'medium', 'hard'].includes(q.difficulty)) ? q.difficulty : 'medium';
       const marks = (typeof q === 'object' && q.marks !== '' && q.marks != null && !isNaN(Number(q.marks))) ? Number(q.marks) : null;
       const topic = (typeof q === 'object' && q.topic) ? String(q.topic).trim() : '';
-      insQ.run(pid, testId, subject, classId, qNo, qText, normalizeText(qText), topic, marks, diff, paperDate, req.user.id);
-    });
+      await tx.run(insQSql, pid, testId, subject, classId, qNo, qText, normalizeText(qText), topic, marks, diff, paperDate, req.user.id);
+    }
     return pid;
-  })();
+  });
 
   audit(req.user.id, 'question_paper.create', 'question_paper', paperId, {
     title, subject, test_id: testId, questions: questions.length, has_file: !!req.file
@@ -569,7 +574,7 @@ router.post('/', requirePerm('can_create_tests'), upload.single('file'), wrap(as
 // ---- Get single question paper + questions + repeat check ----
 router.get('/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const paper = db.prepare(`
+  const paper = await db.get(`
     SELECT p.id, p.test_id, p.title, p.subject, p.class_id, p.paper_date, p.file_name, p.mime_type,
       p.file_size, CASE WHEN p.file_data IS NOT NULL THEN 1 ELSE 0 END AS has_file,
       p.extracted_text, p.notes, p.uploaded_by, p.created_at,
@@ -581,13 +586,13 @@ router.get('/:id', wrap(async (req, res) => {
     LEFT JOIN classes c ON c.id = p.class_id
     LEFT JOIN users u ON u.id = p.uploaded_by
     WHERE p.id = ?
-  `).get(id);
+  `, id);
   if (!paper) return res.status(404).json({ error: 'Question paper not found' });
-  if (req.user.role !== 'admin' && paper.class_id && !canAccessClass(req.user, paper.class_id) && paper.uploaded_by !== req.user.id) {
+  if (req.user.role !== 'admin' && paper.class_id && !(await canAccessClass(req.user, paper.class_id)) && paper.uploaded_by !== req.user.id) {
     return res.status(403).json({ error: 'No access to this question paper' });
   }
-  const questions = db.prepare('SELECT * FROM test_questions WHERE paper_id = ? ORDER BY id').all(id);
-  const repeatCheck = findRepeatsForQuestions(questions, {
+  const questions = await db.all('SELECT * FROM test_questions WHERE paper_id = ? ORDER BY id', id);
+  const repeatCheck = await findRepeatsForQuestions(questions, {
     subject: paper.subject,
     exclude_test_id: paper.test_id,
     exclude_paper_id: paper.id,
@@ -599,9 +604,9 @@ router.get('/:id', wrap(async (req, res) => {
 // ---- Stream / download uploaded question paper file ----
 router.get('/:id/file', wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const paper = db.prepare('SELECT id, class_id, uploaded_by, file_name, mime_type, file_data FROM question_papers WHERE id = ?').get(id);
+  const paper = await db.get('SELECT id, class_id, uploaded_by, file_name, mime_type, file_data FROM question_papers WHERE id = ?', id);
   if (!paper || !paper.file_data) return res.status(404).json({ error: 'File not found' });
-  if (req.user.role !== 'admin' && paper.class_id && !canAccessClass(req.user, paper.class_id) && paper.uploaded_by !== req.user.id) {
+  if (req.user.role !== 'admin' && paper.class_id && !(await canAccessClass(req.user, paper.class_id)) && paper.uploaded_by !== req.user.id) {
     return res.status(403).json({ error: 'No access to this file' });
   }
   const download = req.query.download === '1';
@@ -614,32 +619,33 @@ router.get('/:id/file', wrap(async (req, res) => {
 // ---- Save/update questions for an existing paper ----
 router.post('/:id/questions', requirePerm('can_create_tests'), wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const paper = db.prepare('SELECT * FROM question_papers WHERE id = ?').get(id);
+  const paper = await db.get('SELECT * FROM question_papers WHERE id = ?', id);
   if (!paper) return res.status(404).json({ error: 'Question paper not found' });
-  if (req.user.role !== 'admin' && paper.class_id && !canAccessClass(req.user, paper.class_id) && paper.uploaded_by !== req.user.id) {
+  if (req.user.role !== 'admin' && paper.class_id && !(await canAccessClass(req.user, paper.class_id)) && paper.uploaded_by !== req.user.id) {
     return res.status(403).json({ error: 'No access to this question paper' });
   }
   const questions = Array.isArray(req.body?.questions) ? req.body.questions : parseQuestionsFromText(req.body?.raw_text || '');
-  db.transaction(() => {
-    db.prepare('DELETE FROM test_questions WHERE paper_id = ?').run(id);
+  await db.tx(async (tx) => {
+    await tx.run('DELETE FROM test_questions WHERE paper_id = ?', id);
     if (req.body?.raw_text !== undefined) {
-      db.prepare("UPDATE question_papers SET extracted_text = ?, updated_at = datetime('now') WHERE id = ?")
-        .run(String(req.body.raw_text || ''), id);
+      await tx.run('UPDATE question_papers SET extracted_text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        String(req.body.raw_text || ''), id);
     }
-    const insQ = db.prepare(`
+    const insQSql = `
       INSERT INTO test_questions (paper_id, test_id, subject, class_id, question_no, question_text, normalized_text, topic, marks, difficulty, asked_date, created_by)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-    `);
-    questions.forEach((q, idx) => {
+    `;
+    for (let idx = 0; idx < questions.length; idx++) {
+      const q = questions[idx];
       const qText = typeof q === 'string' ? q.trim() : String(q.question_text || '').trim();
-      if (!qText) return;
+      if (!qText) continue;
       const qNo = (typeof q === 'object' && q.question_no) ? String(q.question_no).trim() : `Q${idx + 1}`;
       const diff = (typeof q === 'object' && ['easy', 'medium', 'hard'].includes(q.difficulty)) ? q.difficulty : 'medium';
       const marks = (typeof q === 'object' && q.marks !== '' && q.marks != null && !isNaN(Number(q.marks))) ? Number(q.marks) : null;
       const topic = (typeof q === 'object' && q.topic) ? String(q.topic).trim() : '';
-      insQ.run(id, paper.test_id, paper.subject, paper.class_id, qNo, qText, normalizeText(qText), topic, marks, diff, paper.paper_date, req.user.id);
-    });
-  })();
+      await tx.run(insQSql, id, paper.test_id, paper.subject, paper.class_id, qNo, qText, normalizeText(qText), topic, marks, diff, paper.paper_date, req.user.id);
+    }
+  });
   audit(req.user.id, 'question_paper.update_questions', 'question_paper', id, { count: questions.length });
   res.json({ ok: true, count: questions.length });
 }));
@@ -647,12 +653,12 @@ router.post('/:id/questions', requirePerm('can_create_tests'), wrap(async (req, 
 // ---- Delete a question paper ----
 router.delete('/:id', requirePerm('can_create_tests'), wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const paper = db.prepare('SELECT id, title, class_id, uploaded_by FROM question_papers WHERE id = ?').get(id);
+  const paper = await db.get('SELECT id, title, class_id, uploaded_by FROM question_papers WHERE id = ?', id);
   if (!paper) return res.status(404).json({ error: 'Question paper not found' });
   if (req.user.role !== 'admin' && paper.uploaded_by !== req.user.id) {
     return res.status(403).json({ error: 'Only admin or uploader can delete this question paper' });
   }
-  db.prepare('DELETE FROM question_papers WHERE id = ?').run(id);
+  await db.run('DELETE FROM question_papers WHERE id = ?', id);
   audit(req.user.id, 'question_paper.delete', 'question_paper', id, { title: paper.title });
   res.json({ ok: true });
 }));

@@ -1,54 +1,120 @@
 @import "tailwindcss";
 
+/* ── Career Line Coaching — Design System ──────────────────── */
 @theme {
-  --color-brand-50: #f0f4ff;
-  --color-brand-100: #e0e9ff;
-  --color-brand-200: #c0d4ff;
-  --color-brand-300: #93b4fa;
-  --color-brand-400: #6090f5;
-  --color-brand-500: #3b6fe8;
-  --color-brand-600: #2554d4;
-  --color-brand-700: #1e43b8;
-  --color-brand-800: #1c3799;
-  --color-brand-900: #1b307a;
-  --color-brand-950: #111e4d;
+  /* Primary Navy — main brand, sidebar, headers */
+  --color-brand-50:  #EDF1F7;
+  --color-brand-100: #D3DCE9;
+  --color-brand-200: #A8BAD4;
+  --color-brand-300: #7D97BF;
+  --color-brand-400: #5275AA;
+  --color-brand-500: #2563EB;
+  --color-brand-600: #1D50C4;
+  --color-brand-700: #1A3E9B;
+  --color-brand-800: #163073;
+  --color-brand-900: #142B4A;
+  --color-brand-950: #0D1E35;
 
-  --color-surface: #f8f9fc;
-  --color-card: #ffffff;
+  /* Teal — success states, attendance present */
+  --color-teal-50:  #E6F5F4;
+  --color-teal-100: #C0E8E5;
+  --color-teal-500: #147D70;
+  --color-teal-600: #0F6560;
+  --color-teal-700: #0A4D48;
+
+  /* Amber — accent, warnings, highlights */
+  --color-amber-400: #F4B740;
+  --color-amber-500: #E8A620;
+
+  /* Semantic */
+  --color-success:   #16845B;
+  --color-error:     #DC4545;
+  --color-surface:   #F5F7FB;
+  --color-card:      #FFFFFF;
+  --color-text:      #172033;
+  --color-muted:     #68758A;
 }
 
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
-
 html, body {
   overflow-x: clip;
 }
-
 body {
-  background-color: #f4f6fb;
-  color: #1e293b;
+  background-color: #F5F7FB;
+  color: #172033;
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Safe area padding helper for notched mobile devices */
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
+/* Safe area padding for notched devices */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
 
-/* Hide horizontal scrollbar for mobile tab strips */
+/* Hide scrollbar for tab strips */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+/* Slim scrollbars */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #EDF1F7; }
+::-webkit-scrollbar-thumb { background: #A8BAD4; border-radius: 3px; }
 
 /* Focus rings */
-*:focus-visible { outline: 2px solid #3b6fe8; outline-offset: 2px; }
+*:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; border-radius: 4px; }
 
-/* Table row hover */
+/* Smooth table row transitions */
 .data-table tbody tr { transition: background 0.1s; }
+
+/* Sidebar gradient */
+.sidebar-bg {
+  background: linear-gradient(180deg, #0D1E35 0%, #142B4A 100%);
+}
+
+/* Card hover lift */
+.card-hover {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.card-hover:hover {
+  box-shadow: 0 4px 20px rgba(20, 43, 74, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Stat card accent line */
+.stat-accent::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 2px 0 0 2px;
+}
+
+/* Input focus glow */
+input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Button press feedback */
+button:active:not(:disabled) { transform: scale(0.985); }
+
+/* Table alternating rows */
+.data-table tbody tr:nth-child(even) { background-color: #F9FAFB; }
+
+/* Badge pulse for pending items */
+@keyframes soft-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+.badge-pulse { animation: soft-pulse 2s ease-in-out infinite; }
+
+/* Page fade-in */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter { animation: page-in 0.2s ease-out both; }
+
+/* Mobile bottom nav shadow */
+.bottom-nav-shadow { box-shadow: 0 -1px 0 rgba(20, 43, 74, 0.08), 0 -4px 16px rgba(20, 43, 74, 0.06); }

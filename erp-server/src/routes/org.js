@@ -22,16 +22,20 @@ router.get('/network-info', wrap(async (req, res) => {
 }));
 
 router.get('/', wrap(async (req, res) => {
-  const org = db.prepare('SELECT id, name, address, created_at FROM organizations LIMIT 1').get();
+  const org = await db.get('SELECT id, name, address, created_at FROM organizations LIMIT 1');
   res.json({ organization: org });
 }));
 
 router.put('/', requireRole('admin'), wrap(async (req, res) => {
   const { name, address } = req.body || {};
   if (!name) return res.status(400).json({ error: 'Organization name required' });
-  const org = db.prepare('SELECT id FROM organizations LIMIT 1').get();
-  db.prepare("UPDATE organizations SET name = ?, address = ?, updated_at = datetime('now') WHERE id = ?")
-    .run(String(name).trim(), address || '', org.id);
+  const org = await db.get('SELECT id FROM organizations LIMIT 1');
+  await db.run(
+    'UPDATE organizations SET name = ?, address = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+    String(name).trim(),
+    address || '',
+    org.id
+  );
   audit(req.user.id, 'org.update', 'organization', org.id);
   res.json({ ok: true });
 }));

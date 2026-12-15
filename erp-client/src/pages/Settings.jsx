@@ -315,6 +315,24 @@ export default function Settings() {
         </div>
       </Card>
 
+      {/* About Career Line Coaching */}
+      <Card title="About Career Line Coaching" subtitle="Student & Institute Management System">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <img src="/icon-192.png" alt="Career Line Coaching" className="w-14 h-14 rounded-2xl shadow-sm shrink-0" />
+          <div className="space-y-1 text-sm">
+            <div className="font-semibold text-slate-900">Career Line Coaching — Student &amp; Institute Management System</div>
+            <p className="text-xs text-slate-500">
+              Manage students, batches, tests, attendance, question papers, and performance analytics in one secure platform.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-400">
+              <span>Version 2.0.0</span>
+              <span>·</span>
+              <span>© {new Date().getFullYear()} Career Line Coaching</span>
+            </div>
+          </div>
+        </div>
+      </Card>
+
       <ConfirmDialog
         open={!!restoringTarget}
         danger

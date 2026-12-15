@@ -1,13 +1,13 @@
 {
-  "name": "EduManager — Test & Performance",
-  "short_name": "EduManager",
-  "description": "Student Test, Attendance, Marks, Question Paper & Performance Management",
+  "name": "Career Line Coaching",
+  "short_name": "Career Line",
+  "description": "Student & Institute Management System for Career Line Coaching",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#111e4d",
-  "theme_color": "#111e4d",
+  "background_color": "#142B4A",
+  "theme_color": "#142B4A",
   "categories": ["education", "productivity"],
   "icons": [
     {

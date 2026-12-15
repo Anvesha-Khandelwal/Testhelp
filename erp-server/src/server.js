@@ -1,7 +1,6 @@
 const os = require('os');
 const { app } = require('./app');
 const db = require('./db');
-const backupManager = require('./db/backupManager');
 
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -17,20 +16,31 @@ function getLanAddresses() {
   return ips;
 }
 
-const server = app.listen(PORT, HOST, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  const ips = getLanAddresses();
-  for (const ip of ips) {
-    console.log(`Mobile / LAN access: http://${ip}:${PORT}`);
-  }
+let server;
+
+async function start() {
+  await db.init();
+  server = app.listen(PORT, HOST, () => {
+    console.log(`Career Line Coaching server running on http://localhost:${PORT}`);
+    for (const ip of getLanAddresses()) {
+      console.log(`Mobile / LAN access: http://${ip}:${PORT}`);
+    }
+  });
+}
+
+start().catch(err => {
+  console.error('[server] Fatal startup error:', err);
+  process.exit(1);
 });
 
 async function shutdown(signal) {
-  console.log(`[server] Received ${signal}, syncing backup database before exit...`);
-  try {
-    await backupManager.syncMirror(db);
-  } catch {}
-  server.close(() => process.exit(0));
+  console.log(`[server] Received ${signal}, closing database cleanly...`);
+  try { await db.close(); } catch {}
+  if (server) {
+    server.close(() => process.exit(0));
+  } else {
+    process.exit(0);
+  }
   setTimeout(() => process.exit(0), 3000).unref();
 }
 

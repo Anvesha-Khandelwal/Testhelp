@@ -1,15 +1,16 @@
 {
   "appId": "com.edumanager.app",
-  "appName": "EduManager",
+  "appName": "Career Line Coaching",
   "webDir": "dist",
   "android": {
     "allowMixedContent": true,
-    "backgroundColor": "#111e4d"
+    "backgroundColor": "#142B4A"
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1500,
-      "backgroundColor": "#111e4d",
+      "launchShowDuration": 1800,
+      "backgroundColor": "#142B4A",
+      "androidSplashResourceName": "splash",
       "showSpinner": false
     }
   }

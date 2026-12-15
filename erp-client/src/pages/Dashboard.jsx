@@ -3,14 +3,29 @@ import { Link } from 'react-router-dom';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { api } from '../api';
 import { useAuth } from '../auth.jsx';
-import { Stat, Card, Badge, StatusPill, Loading, Icons } from '../ui.jsx';
+import { Stat, Card, Badge, StatusPill, Loading, Alert, Button, Icons } from '../ui.jsx';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
+  const [error, setError] = useState('');
 
-  useEffect(() => { api.get('/dashboard').then(setData).catch(() => {}); }, []);
+  const load = () => {
+    setError('');
+    setData(null);
+    api.get('/dashboard').then(setData).catch(e => setError(e.message || 'Failed to load dashboard'));
+  };
 
+  useEffect(() => { load(); }, []);
+
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <Alert type="error">{error}</Alert>
+        <Button variant="secondary" size="sm" onClick={load}>{Icons.refresh('w-4 h-4')} Retry</Button>
+      </div>
+    );
+  }
   if (!data) return <Loading text="Loading dashboard…" />;
   const s = data.stats || {};
 
@@ -41,15 +56,15 @@ export default function Dashboard() {
           icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>} />
         <Stat label="Avg Score" value={s.overall_avg_marks != null ? s.overall_avg_marks + '%' : '—'} color="amber"
           icon={<svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"/></svg>} />
-        <div className="bg-gradient-to-br from-brand-600 to-brand-700 rounded-2xl p-4 sm:p-5 text-white">
-          <p className="text-[11px] sm:text-xs font-medium text-brand-200 uppercase tracking-wide">Quick Actions</p>
+        <div className="bg-brand-900 rounded-2xl p-4 sm:p-5 text-white border border-brand-800 shadow-sm">
+          <p className="text-[11px] sm:text-xs font-semibold text-amber-400 uppercase tracking-wider">Quick Actions</p>
           <div className="flex flex-wrap gap-1.5 sm:gap-2 mt-2.5 sm:mt-3">
-            <Link to="/students" className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg transition-colors">Students</Link>
-            <Link to="/tests" className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg transition-colors">Tests</Link>
-            <Link to="/tests?tab=papers" className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg transition-colors">Question Papers</Link>
-            <Link to="/reports" className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg transition-colors">Reports</Link>
+            <Link to="/students" className="text-xs bg-white/12 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors">Students</Link>
+            <Link to="/tests" className="text-xs bg-white/12 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors">Tests</Link>
+            <Link to="/tests?tab=papers" className="text-xs bg-white/12 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors">Question Papers</Link>
+            <Link to="/reports" className="text-xs bg-white/12 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors">Reports</Link>
             {user?.role === 'admin' && (
-              <Link to="/settings" className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg transition-colors">Backup DB</Link>
+              <Link to="/settings" className="text-xs bg-white/12 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition-colors">Backup DB</Link>
             )}
           </div>
         </div>
@@ -66,7 +81,7 @@ export default function Dashboard() {
                   <XAxis dataKey="class_name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#94a3b8' }} />
                   <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }} />
-                  <Bar dataKey="avg_percentage" name="Avg %" fill="#3b6fe8" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="avg_percentage" name="Avg %" fill="#2563EB" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -79,7 +94,7 @@ export default function Dashboard() {
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#94a3b8' }} />
                   <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }} />
-                  <Line type="monotone" dataKey="avg_percentage" name="Avg %" stroke="#3b6fe8" strokeWidth={2.5} dot={{ r: 4, fill: '#3b6fe8' }} />
+                  <Line type="monotone" dataKey="avg_percentage" name="Avg %" stroke="#2563EB" strokeWidth={2.5} dot={{ r: 4, fill: '#2563EB' }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -93,7 +108,7 @@ export default function Dashboard() {
                     <XAxis dataKey="test_date" tick={{ fontSize: 11, fill: '#94a3b8' }} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#94a3b8' }} />
                     <Tooltip contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0' }} />
-                    <Line type="monotone" dataKey="pct" name="Attendance %" stroke="#059669" strokeWidth={2.5} dot={{ r: 4, fill: '#059669' }} />
+                    <Line type="monotone" dataKey="pct" name="Attendance %" stroke="#147D70" strokeWidth={2.5} dot={{ r: 4, fill: '#147D70' }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

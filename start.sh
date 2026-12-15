@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Start EduManager — Student Test & Performance Management System
+# Start Career Line Coaching — Student & Institute Management System
 # Usage: ./start.sh [port]
 #
 # Default port: 4000
@@ -14,7 +14,7 @@ SERVER="$SCRIPT_DIR/erp-server"
 
 echo ""
 echo "  ╔══════════════════════════════════════════════════════╗"
-echo "  ║         EduManager — Test & Performance System       ║"
+echo "  ║   Career Line Coaching — Student & Institute System  ║"
 echo "  ╚══════════════════════════════════════════════════════╝"
 echo ""
 

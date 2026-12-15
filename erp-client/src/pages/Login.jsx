@@ -23,47 +23,81 @@ export default function Login() {
     try {
       await login(username, password);
       navigate(location.state?.from?.pathname || '/', { replace: true });
-    } catch (err) {
-      setError(err.message);
-    } finally { setLoading(false); }
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 flex items-center justify-center p-4">
-      {/* Background decoration */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-500/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-700/20 rounded-full blur-3xl" />
+    <div className="min-h-screen flex" style={{ background: 'linear-gradient(135deg, #0D1E35 0%, #142B4A 50%, #163073 100%)' }}>
+      {/* Left panel — branding (desktop) */}
+      <div className="hidden lg:flex flex-col justify-between w-96 xl:w-[440px] p-10 shrink-0">
+        <div>
+          {/* Logo */}
+          <div className="flex items-center gap-3 mb-12">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <rect width="48" height="48" rx="12" fill="#2563EB"/>
+              <polygon points="24,10 38,16 24,22 10,16" fill="#F4B740"/>
+              <line x1="34" y1="16" x2="34" y2="24" stroke="#F4B740" strokeWidth="2.5" strokeLinecap="round"/>
+              <circle cx="34" cy="26" r="2" fill="#F4B740"/>
+              <rect x="17" y="22" width="14" height="10" rx="2" fill="white" opacity="0.9"/>
+              <path d="M10 38 Q18 32 24 30 Q30 32 38 38" stroke="#147D70" strokeWidth="3" fill="none" strokeLinecap="round"/>
+            </svg>
+            <div>
+              <div className="text-white font-bold text-xl leading-tight">Career Line</div>
+              <div className="text-blue-300 text-sm">Coaching Institute</div>
+            </div>
+          </div>
+          <h2 className="text-white text-3xl font-bold leading-snug mb-4">
+            Student & Institute<br />Management System
+          </h2>
+          <p className="text-blue-200 text-sm leading-relaxed">
+            Manage students, batches, tests, attendance and performance — all in one secure place for your coaching institute.
+          </p>
+        </div>
+
+        {/* Feature list */}
+        <div className="space-y-3">
+          {[
+            { icon: '👥', text: 'Complete student records & profiles' },
+            { icon: '📝', text: 'Test management & marks entry' },
+            { icon: '📅', text: 'Attendance tracking per test' },
+            { icon: '📊', text: 'Performance reports & analytics' },
+            { icon: '📤', text: 'Export to Excel, CSV & PDF' },
+          ].map((f, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <span className="text-lg">{f.icon}</span>
+              <span className="text-blue-200 text-sm">{f.text}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-blue-400 text-xs">© {new Date().getFullYear()} Career Line Coaching. All rights reserved.</p>
       </div>
 
-      <div className="relative w-full max-w-sm">
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-          {/* Header strip */}
-          <div className="bg-gradient-to-r from-brand-600 to-brand-700 px-8 pt-8 pb-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10.394 2.08a1 1 0 0 0-.788 0l-7 3a1 1 0 0 0 0 1.84L5.25 8.051a1 1 0 0 1 .356-.356L10.5 5.459l4.894 2.236a1 1 0 0 1 .356.356l2.644-1.131a1 1 0 0 0 0-1.84l-7-3Z"/>
-                  <path d="M9.796 11.456 5.25 9.368v3.265L10 15l4.75-2.367V9.368l-4.546 2.088a1 1 0 0 1-.408 0Z"/>
-                </svg>
-              </div>
-              <div>
-                <div className="text-white font-bold text-lg leading-tight">EduManager</div>
-                <div className="text-white/70 text-xs">Test & Performance System</div>
-              </div>
+      {/* Right panel — login form */}
+      <div className="flex-1 flex items-center justify-center p-5 lg:p-10">
+        <div className="w-full max-w-sm">
+          {/* Mobile logo */}
+          <div className="flex items-center justify-center gap-3 mb-7 lg:hidden">
+            <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+              <rect width="48" height="48" rx="12" fill="#2563EB"/>
+              <polygon points="24,10 38,16 24,22 10,16" fill="#F4B740"/>
+              <line x1="34" y1="16" x2="34" y2="24" stroke="#F4B740" strokeWidth="2.5" strokeLinecap="round"/>
+              <circle cx="34" cy="26" r="2" fill="#F4B740"/>
+              <rect x="17" y="22" width="14" height="10" rx="2" fill="white" opacity="0.9"/>
+              <path d="M10 38 Q18 32 24 30 Q30 32 38 38" stroke="#147D70" strokeWidth="3" fill="none" strokeLinecap="round"/>
+            </svg>
+            <div>
+              <div className="text-white font-bold text-lg leading-tight">Career Line Coaching</div>
+              <div className="text-blue-300 text-xs">Student & Institute Management</div>
             </div>
-            <h1 className="text-white text-xl font-semibold">Welcome back</h1>
-            <p className="text-white/60 text-sm mt-1">Sign in to your account to continue</p>
           </div>
 
-          {/* Form */}
-          <div className="px-8 py-6">
-            {error && (
-              <div className="mb-5">
-                <Alert type="error">{error}</Alert>
-              </div>
-            )}
+          {/* Card */}
+          <div className="bg-white rounded-3xl shadow-2xl p-7 sm:p-8">
+            <h1 className="text-xl font-bold text-slate-900 mb-1">Sign in</h1>
+            <p className="text-sm text-slate-500 mb-6">Enter your credentials to continue</p>
+
+            {error && <div className="mb-5"><Alert>{error}</Alert></div>}
 
             <form onSubmit={submit} className="space-y-5">
               <Field label="Username" required>
@@ -71,13 +105,9 @@ export default function Login() {
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
                     {Icons.user('w-4 h-4')}
                   </span>
-                  <input
-                    className={inputCls + ' pl-10'}
-                    value={username}
+                  <input className={inputCls + ' pl-10'} value={username}
                     onChange={e => setUsername(e.target.value)}
-                    placeholder="Enter your username"
-                    autoFocus required autoComplete="username"
-                  />
+                    placeholder="Your username" autoFocus required autoComplete="username" />
                 </div>
               </Field>
 
@@ -86,35 +116,26 @@ export default function Login() {
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
                     {Icons.key('w-4 h-4')}
                   </span>
-                  <input
-                    type={showPw ? 'text' : 'password'}
-                    className={inputCls + ' pl-10 pr-10'}
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    required autoComplete="current-password"
-                  />
+                  <input type={showPw ? 'text' : 'password'} className={inputCls + ' pl-10 pr-10'}
+                    value={password} onChange={e => setPassword(e.target.value)}
+                    placeholder="Your password" required autoComplete="current-password" />
                   <button type="button" onClick={() => setShowPw(s => !s)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    {showPw
-                      ? <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M13.875 18.825A10.05 10.05 0 0 1 12 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 0 1 1.563-3.029m5.858.908a3 3 0 1 1 4.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532 3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0 1 12 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 0 1-4.132 5.411m0 0L21 21"/></svg>
-                      : <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7Z"/><path strokeLinecap="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-                    }
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                    {Icons.eye('w-4 h-4')}
                   </button>
                 </div>
               </Field>
 
               <Button type="submit" className="w-full" size="lg" loading={loading}>
-                {!loading && Icons.arrowLeft('w-4 h-4 rotate-180')}
-                Sign In
+                Sign In to Career Line
               </Button>
             </form>
           </div>
-        </div>
 
-        <p className="text-center text-white/40 text-xs mt-6">
-          Authorized organization members only. No public access.
-        </p>
+          <p className="text-center text-blue-300/60 text-xs mt-5">
+            Authorized staff only. Contact your administrator for access.
+          </p>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumanager-shell-v1';
+const CACHE_NAME = 'career-line-shell-v1';
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', event => {
           return res;
         })
         .catch(() => caches.match('/').then(cached => cached || new Response(
-          '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;text-align:center;padding:48px 20px;color:#1e293b"><h2>EduManager Server Offline</h2><p style="color:#64748b">Connect to the same Wi-Fi as your EduManager server and tap Retry.</p><button onclick="location.reload()" style="padding:12px 24px;background:#2554d4;color:#fff;border:0;border-radius:12px;font-size:15px">Retry</button></body>',
+          '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;text-align:center;padding:48px 20px;color:#172033;background:#F5F7FB"><h2>Career Line Coaching Offline</h2><p style="color:#68758A">Unable to reach the Career Line Coaching server. Check your connection and tap Retry.</p><button onclick="location.reload()" style="padding:12px 24px;background:#2563EB;color:#fff;border:0;border-radius:12px;font-size:15px;font-weight:600">Retry</button></body>',
           { headers: { 'Content-Type': 'text/html' } }
         )))
     );

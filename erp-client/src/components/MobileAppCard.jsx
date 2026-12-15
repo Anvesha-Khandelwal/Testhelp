@@ -26,7 +26,7 @@ export default function MobileAppCard() {
     deferredPrompt.prompt();
     const res = await deferredPrompt.userChoice;
     if (res?.outcome === 'accepted') {
-      toast.success('EduManager installed as an app!');
+      toast.success('Career Line Coaching installed as an app!');
       setIsStandalone(true);
     }
     setDeferredPrompt(null);
@@ -39,7 +39,7 @@ export default function MobileAppCard() {
   return (
     <Card
       title="Mobile Phone App (Android & iPhone)"
-      subtitle="Install EduManager on your phone's home screen to run full-screen like a native mobile application"
+      subtitle="Install Career Line Coaching on your phone's home screen to run full-screen like a native mobile application"
       actions={
         isStandalone ? (
           <Badge color="green" dot>Installed App Mode</Badge>
@@ -53,7 +53,7 @@ export default function MobileAppCard() {
       <div className="space-y-4">
         {isStandalone ? (
           <Alert type="success">
-            You are running EduManager in standalone mobile application mode.
+            You are running Career Line Coaching in standalone mobile application mode.
           </Alert>
         ) : (
           <>
@@ -82,7 +82,7 @@ export default function MobileAppCard() {
                 <ol className="list-decimal list-inside space-y-1 text-slate-600">
                   <li>Open the URL above in <strong>Chrome</strong> on your Android phone.</li>
                   <li>Tap the <strong>⋮ Menu</strong> (top right) → <strong>Add to Home screen</strong> / <strong>Install app</strong>.</li>
-                  <li>Tap <strong>Install</strong> — EduManager appears in your app drawer as a full-screen app.</li>
+                  <li>Tap <strong>Install</strong> — Career Line Coaching appears in your app drawer as a full-screen app.</li>
                 </ol>
               </div>
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
