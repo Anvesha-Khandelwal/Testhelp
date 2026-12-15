@@ -117,39 +117,66 @@ export default function StudentProfile() {
       {/* Test History */}
       <Card title="Complete Test History" subtitle={`${tests.length} test${tests.length !== 1 ? 's' : ''} taken`}>
         {tests.length === 0 ? <Empty title="No tests recorded" /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm data-table">
-              <thead>
-                <tr className="border-b border-slate-100">
-                  {['Test','Subject','Date','Attendance','Marks','Max','%','Result'].map(h => (
-                    <th key={h} className="text-left text-xs font-semibold text-slate-500 px-4 py-3 first:pl-5">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tests.map((t, i) => {
-                  const passed = t.marks_obtained != null ? t.marks_obtained >= t.pass_marks : null;
-                  return (
-                    <tr key={i} className="border-b border-slate-50 hover:bg-slate-50/50">
-                      <td className="pl-5 py-3">
-                        <Link to={`/tests/${t.id}`} className="font-medium text-slate-800 hover:text-brand-600 transition-colors">{t.test_name}</Link>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-slate-600">{t.subject}</td>
-                      <td className="px-4 py-3 text-sm text-slate-500">{t.test_date}</td>
-                      <td className="px-4 py-3"><Badge color={t.attendance === 'absent' ? 'red' : 'green'}>{t.attendance}</Badge></td>
-                      <td className="px-4 py-3 font-semibold text-slate-800">{t.marks_obtained ?? <span className="text-slate-300 font-normal">—</span>}</td>
-                      <td className="px-4 py-3 text-slate-500">{t.max_marks}</td>
-                      <td className="px-4 py-3 font-medium text-slate-700">{t.marks_obtained != null ? t.percentage + '%' : '—'}</td>
-                      <td className="px-4 py-3">
-                        {passed === null ? <span className="text-slate-300">—</span>
-                          : passed ? <Badge color="green">Pass</Badge> : <Badge color="red">Fail</Badge>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="md:hidden space-y-2.5">
+              {tests.map((t, i) => {
+                const passed = t.marks_obtained != null ? t.marks_obtained >= t.pass_marks : null;
+                return (
+                  <div key={i} className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link to={`/tests/${t.id}`} className="font-semibold text-sm text-slate-800 block truncate hover:text-brand-600">{t.test_name}</Link>
+                      <div className="text-xs text-slate-500 mt-0.5">{t.subject} · {t.test_date}</div>
+                      <div className="mt-1"><Badge color={t.attendance === 'absent' ? 'red' : 'green'}>{t.attendance}</Badge></div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-bold text-slate-900">
+                        {t.marks_obtained != null ? `${t.marks_obtained}/${t.max_marks}` : '—'}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {t.marks_obtained != null ? `${t.percentage}%` : ''}
+                      </div>
+                      {passed !== null && (
+                        <div className="mt-1">{passed ? <Badge color="green">Pass</Badge> : <Badge color="red">Fail</Badge>}</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-sm data-table">
+                <thead>
+                  <tr className="border-b border-slate-100">
+                    {['Test','Subject','Date','Attendance','Marks','Max','%','Result'].map(h => (
+                      <th key={h} className="text-left text-xs font-semibold text-slate-500 px-4 py-3 first:pl-5">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {tests.map((t, i) => {
+                    const passed = t.marks_obtained != null ? t.marks_obtained >= t.pass_marks : null;
+                    return (
+                      <tr key={i} className="border-b border-slate-50 hover:bg-slate-50/50">
+                        <td className="pl-5 py-3">
+                          <Link to={`/tests/${t.id}`} className="font-medium text-slate-800 hover:text-brand-600 transition-colors">{t.test_name}</Link>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600">{t.subject}</td>
+                        <td className="px-4 py-3 text-sm text-slate-500">{t.test_date}</td>
+                        <td className="px-4 py-3"><Badge color={t.attendance === 'absent' ? 'red' : 'green'}>{t.attendance}</Badge></td>
+                        <td className="px-4 py-3 font-semibold text-slate-800">{t.marks_obtained ?? <span className="text-slate-300 font-normal">—</span>}</td>
+                        <td className="px-4 py-3 text-slate-500">{t.max_marks}</td>
+                        <td className="px-4 py-3 font-medium text-slate-700">{t.marks_obtained != null ? t.percentage + '%' : '—'}</td>
+                        <td className="px-4 py-3">
+                          {passed === null ? <span className="text-slate-300">—</span>
+                            : passed ? <Badge color="green">Pass</Badge> : <Badge color="red">Fail</Badge>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
     </div>

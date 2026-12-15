@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Button, Field, inputCls, Alert, Icons } from '../ui.jsx';
+import ServerDown from './ServerDown.jsx';
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, login, serverError, retryConnection } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -14,6 +15,7 @@ export default function Login() {
   const location = useLocation();
 
   if (user) return <Navigate to="/" replace />;
+  if (serverError) return <ServerDown onRetry={retryConnection} />;
 
   const submit = async e => {
     e.preventDefault();

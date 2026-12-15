@@ -109,7 +109,20 @@ export default function Users() {
 
       {logTab && (
         <Card title="Audit Log" subtitle="Most recent 100 system actions">
-          <div className="overflow-x-auto">
+          <div className="md:hidden space-y-2">
+            {logs.map(l => (
+              <div key={l.id} className="p-3 rounded-xl border border-slate-200 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge color="blue">{l.action}</Badge>
+                  <span className="text-[11px] font-mono text-slate-400">{(l.created_at || '').replace('T', ' ').slice(0, 16)}</span>
+                </div>
+                <div className="text-xs font-medium text-slate-700">{l.username || 'System'}</div>
+                {l.details && <div className="text-xs text-slate-500 break-all">{l.details}</div>}
+              </div>
+            ))}
+            {logs.length === 0 && <Empty title="No logs yet" />}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-slate-100">
                 {['Timestamp','User','Action','Details'].map(h => <th key={h} className="text-left text-xs font-semibold text-slate-500 px-4 py-3">{h}</th>)}

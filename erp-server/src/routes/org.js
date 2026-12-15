@@ -1,10 +1,25 @@
 const express = require('express');
+const os = require('os');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware');
 const { audit, wrap } = require('../helpers');
 
 const router = express.Router();
 router.use(requireAuth);
+
+router.get('/network-info', wrap(async (req, res) => {
+  const port = Number(process.env.PORT) || 4000;
+  const nets = os.networkInterfaces();
+  const lan_urls = [];
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        lan_urls.push(`http://${net.address}:${port}`);
+      }
+    }
+  }
+  res.json({ port, lan_urls });
+}));
 
 router.get('/', wrap(async (req, res) => {
   const org = db.prepare('SELECT id, name, address, created_at FROM organizations LIMIT 1').get();

@@ -27,8 +27,10 @@ router.get('/', wrap(async (req, res) => {
   const pages = Math.max(1, Math.ceil(total / perPage));
   const pageNum = Math.min(Math.max(Number(page) || 1, 1), pages);
   const rows = db.prepare(`
-    SELECT DISTINCT t.*, (SELECT GROUP_CONCAT(c2.name || CASE WHEN c2.section != '' THEN ' (' || c2.section || ')' ELSE '' END, ', ')
-      FROM test_classes tc2 JOIN classes c2 ON c2.id = tc2.class_id WHERE tc2.test_id = t.id) AS classes
+    SELECT DISTINCT t.*,
+      (SELECT GROUP_CONCAT(c2.name || CASE WHEN c2.section != '' THEN ' (' || c2.section || ')' ELSE '' END, ', ')
+        FROM test_classes tc2 JOIN classes c2 ON c2.id = tc2.class_id WHERE tc2.test_id = t.id) AS classes,
+      (SELECT GROUP_CONCAT(tc2.class_id) FROM test_classes tc2 WHERE tc2.test_id = t.id) AS class_id_list
     ${base} ORDER BY t.test_date DESC, t.id DESC LIMIT ? OFFSET ?`).all(...params, perPage, (pageNum - 1) * perPage);
   // appearance counts
   const ids = rows.map(r => r.id);
@@ -40,7 +42,10 @@ router.get('/', wrap(async (req, res) => {
     const pres = {};
     db.prepare(`SELECT test_id, SUM(CASE WHEN status='present' THEN 1 ELSE 0 END) p FROM test_attendance WHERE test_id IN (${ph}) GROUP BY test_id`)
       .all(...ids).forEach(r => pres[r.test_id] = r.p);
-    rows.forEach(r => { r.appeared = counts[r.id] || 0; r.present = pres[r.id] || 0; });
+    const papers = {};
+    db.prepare(`SELECT test_id, COUNT(*) c FROM question_papers WHERE test_id IN (${ph}) GROUP BY test_id`)
+      .all(...ids).forEach(r => papers[r.test_id] = r.c);
+    rows.forEach(r => { r.appeared = counts[r.id] || 0; r.present = pres[r.id] || 0; r.paper_count = papers[r.id] || 0; });
   }
   res.json({ tests: rows, total, page: pageNum, pages });
 }));
@@ -103,13 +108,27 @@ router.put('/:id', requirePerm('can_create_tests'), wrap(async (req, res) => {
       return res.status(400).json({ error: `Maximum marks cannot be below already-entered marks (highest: ${highest})` });
     }
   }
-  db.prepare(`UPDATE tests SET name = COALESCE(?, name), subject = COALESCE(?, subject),
-    test_date = COALESCE(?, test_date), max_marks = COALESCE(?, max_marks), pass_marks = COALESCE(?, pass_marks),
-    description = COALESCE(?, description), status = COALESCE(?, status), updated_at = datetime('now')
-    WHERE id = ?`).run(b.name ?? null, b.subject ?? null, b.test_date ?? null,
-      b.max_marks !== undefined ? Number(b.max_marks) : null,
-      b.pass_marks !== undefined ? Number(b.pass_marks) : null,
-      b.description ?? null, b.status ?? null, id);
+  const classIds = Array.isArray(b.class_ids) ? [...new Set(b.class_ids.map(Number))] : null;
+  if (classIds !== null) {
+    if (!classIds.length) return res.status(400).json({ error: 'Select at least one class' });
+    for (const cid of classIds) {
+      if (!canAccessClass(req.user, cid)) return res.status(403).json({ error: 'No access to one of the selected classes' });
+    }
+  }
+  db.transaction(() => {
+    db.prepare(`UPDATE tests SET name = COALESCE(?, name), subject = COALESCE(?, subject),
+      test_date = COALESCE(?, test_date), max_marks = COALESCE(?, max_marks), pass_marks = COALESCE(?, pass_marks),
+      description = COALESCE(?, description), status = COALESCE(?, status), updated_at = datetime('now')
+      WHERE id = ?`).run(b.name ?? null, b.subject ?? null, b.test_date ?? null,
+        b.max_marks !== undefined ? Number(b.max_marks) : null,
+        b.pass_marks !== undefined ? Number(b.pass_marks) : null,
+        b.description ?? null, b.status ?? null, id);
+    if (classIds !== null) {
+      db.prepare('DELETE FROM test_classes WHERE test_id = ?').run(id);
+      const ins = db.prepare('INSERT INTO test_classes (test_id, class_id) VALUES (?,?)');
+      classIds.forEach(cid => ins.run(id, cid));
+    }
+  })();
   audit(req.user.id, 'test.update', 'test', id, { fields: Object.keys(b) });
   res.json({ ok: true });
 }));
@@ -135,8 +154,10 @@ router.get('/:id/roster', wrap(async (req, res) => {
   const id = Number(req.params.id);
   const t = db.prepare('SELECT * FROM tests WHERE id = ?').get(id);
   if (!t) return res.status(404).json({ error: 'Test not found' });
-  const clsIds = db.prepare('SELECT class_id FROM test_classes WHERE test_id = ?').all(id).map(r => r.class_id);
+  const cls = db.prepare(`SELECT c.id, c.name, c.section FROM test_classes tc JOIN classes c ON c.id = tc.class_id WHERE tc.test_id = ?`).all(id);
+  const clsIds = cls.map(r => r.id);
   if (!clsIds.some(cid => canAccessClass(req.user, cid))) return res.status(403).json({ error: 'No access to this test' });
+  t.classes = cls;
   if (!clsIds.length) return res.json({ test: t, roster: [] });
   const ph = clsIds.map(() => '?').join(',');
   const rows = db.prepare(`
@@ -199,18 +220,28 @@ router.post('/:id/marks', wrap(async (req, res) => {
 
   const entries = req.body?.entries;
   const allowAbsent = req.body?.allow_absent_marks === true;
+  const autoPresent = req.body?.auto_present_unmarked === true;
   if (!Array.isArray(entries) || !entries.length) return res.status(400).json({ error: 'Marks entries required' });
   const getAtt = db.prepare('SELECT status FROM test_attendance WHERE test_id = ? AND student_id = ?');
+  const insPresent = db.prepare(`INSERT OR IGNORE INTO test_attendance (test_id, student_id, status, recorded_by) VALUES (?,?,'present',?)`);
   const setMark = db.prepare(`INSERT INTO test_marks (test_id, student_id, marks_obtained, entered_by)
     VALUES (?,?,?,?) ON CONFLICT(test_id, student_id) DO UPDATE SET marks_obtained = excluded.marks_obtained, entered_by = excluded.entered_by, updated_at = datetime('now')`);
   const delMark = db.prepare('DELETE FROM test_marks WHERE test_id = ? AND student_id = ?');
   const setStatus = db.prepare("UPDATE tests SET status = 'completed', updated_at = datetime('now') WHERE id = ?");
 
+  let savedCount = 0;
   db.transaction(() => {
     for (const e of entries) {
       const sid = Number(e.student_id);
-      const att = getAtt.get(id, sid);
-      if (!att) return; // student not in roster
+      let att = getAtt.get(id, sid);
+      if (!att) {
+        if (autoPresent) {
+          insPresent.run(id, sid, req.user.id);
+          att = { status: 'present' };
+        } else {
+          continue;
+        }
+      }
       if (att.status === 'absent' && e.marks !== null && e.marks !== undefined && !allowAbsent) {
         throw new Error('MARKS_FOR_ABSENT: student ' + sid);
       }
@@ -223,11 +254,12 @@ router.post('/:id/marks', wrap(async (req, res) => {
         throw new Error(`INVALID_MARKS: ${m} (must be 0..${t.max_marks})`);
       }
       setMark.run(id, sid, m, req.user.id);
+      savedCount++;
     }
     setStatus.run(id);
   })();
-  audit(req.user.id, 'marks.save', 'test', id, { count: entries.length });
-  res.json({ ok: true, saved: entries.length });
+  audit(req.user.id, 'marks.save', 'test', id, { count: savedCount });
+  res.json({ ok: true, saved: savedCount });
 }));
 
 // ---- Results: computed ranks, stats ----

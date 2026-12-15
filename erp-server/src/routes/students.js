@@ -90,10 +90,17 @@ router.put('/:id', requireRole('admin'), wrap(async (req, res) => {
     updated_at = datetime('now') WHERE id = ?`)
     .run(b.name ?? null, b.admission_no ?? null, b.guardian_name ?? null, b.guardian_phone ?? null,
       b.admission_date ?? null, b.status ?? null, id);
-  if (b.class_id !== undefined && b.class_id !== null) {
-    const newCls = Number(b.class_id);
+  if (b.class_id !== undefined) {
+    const newCls = b.class_id ? Number(b.class_id) : null;
     const current = db.prepare('SELECT id, class_id FROM class_enrollments WHERE student_id = ? AND ended_at IS NULL').get(id);
-    if (!current || current.class_id !== newCls) {
+    if (newCls === null) {
+      if (current) {
+        db.transaction(() => {
+          db.prepare("UPDATE class_enrollments SET ended_at = datetime('now') WHERE id = ?").run(current.id);
+          db.prepare('UPDATE students SET current_class_id = NULL WHERE id = ?').run(id);
+        })();
+      }
+    } else if (!current || current.class_id !== newCls) {
       db.transaction(() => {
         if (current) db.prepare("UPDATE class_enrollments SET ended_at = datetime('now') WHERE id = ?").run(current.id);
         db.prepare('INSERT INTO class_enrollments (student_id, class_id) VALUES (?,?)').run(id, newCls);

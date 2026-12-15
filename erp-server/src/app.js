@@ -7,12 +7,26 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const { wrap, audit } = require('./helpers');
 const db = require('./db');
+const backupManager = require('./db/backupManager');
 const { requireAuth } = require('./middleware');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '5mb' }));
 app.use(cookieParser());
+
+// Auto-sync the backup mirror database shortly after any successful data-mutating request
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.path.startsWith('/auth/')) {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        backupManager.scheduleMirrorSync(db);
+      }
+    });
+  }
+  next();
+});
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-only-secret-change-in-production';
 
@@ -25,7 +39,7 @@ app.use(session({
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.COOKIE_SECURE === 'true' ? true : 'auto',
     maxAge: 1000 * 60 * 60 * 12 // 12h
   }
 }));
@@ -76,6 +90,7 @@ app.use('/api/reports', require('./routes/reports'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/org', require('./routes/org'));
 app.use('/api/backup', require('./routes/backup'));
+app.use('/api/question-papers', require('./routes/questionPapers'));
 
 // Serve built frontend (single-server deployment)
 const distPath = path.join(__dirname, '../../erp-client/dist');

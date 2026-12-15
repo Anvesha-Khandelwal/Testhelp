@@ -2,10 +2,12 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+const backupManager = require('./backupManager');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, '../../data');
-fs.mkdirSync(DB_PATH, { recursive: true });
-const db = new Database(path.join(DB_PATH, 'school.db'));
+fs.mkdirSync(backupManager.DB_PATH, { recursive: true });
+backupManager.recoverIfNeeded();
+
+const db = new Database(backupManager.PRIMARY_DB);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -28,5 +30,12 @@ function bootstrap() {
   }
 }
 bootstrap();
+
+// Keep backup mirror database immediately in sync on boot and periodically
+backupManager.syncMirror(db).catch(() => {});
+const periodicTimer = setInterval(() => {
+  backupManager.createSnapshot(db, 'auto').catch(() => {});
+}, 6 * 60 * 60 * 1000);
+periodicTimer.unref();
 
 module.exports = db;

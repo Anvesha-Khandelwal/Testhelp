@@ -28,7 +28,26 @@ Thumbs.db
 .vscode/
 .idea/
 
-# ── Test artifacts ────────────────────────────────────────────
-test/
-/tmp/
+# ── Android build outputs ─────────────────────────────────────
+erp-client/android/app/build/
+erp-client/android/build/
+erp-client/android/.gradle/
+erp-client/android/local.properties
+erp-client/android/gradle.properties
+
+# ── Keystore — NEVER commit this ─────────────────────────────
+keystore/
+*.jks
+*.keystore
+
+# ── Capacitor TS backup ───────────────────────────────────────
+*.ts.bak
+
+# ── Mobile env ───────────────────────────────────────────────
+.env.production
+.env.mobile
+
+# ── APK outputs (large binaries) ─────────────────────────────
+*.apk
+*.aab
 cookies.txt

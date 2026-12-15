@@ -150,3 +150,47 @@ CREATE TABLE IF NOT EXISTS sessions (
   sess TEXT NOT NULL,
   expired INTEGER
 );
+
+-- Question papers (uploaded files + extracted text, stored in SQLite so backups never lose files)
+CREATE TABLE IF NOT EXISTS question_papers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  test_id INTEGER REFERENCES tests(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+  paper_date TEXT NOT NULL DEFAULT (date('now')),
+  file_name TEXT DEFAULT '',
+  mime_type TEXT DEFAULT '',
+  file_size INTEGER NOT NULL DEFAULT 0,
+  file_data BLOB,
+  extracted_text TEXT DEFAULT '',
+  notes TEXT DEFAULT '',
+  uploaded_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_qp_subject ON question_papers(subject);
+CREATE INDEX IF NOT EXISTS idx_qp_test ON question_papers(test_id);
+CREATE INDEX IF NOT EXISTS idx_qp_date ON question_papers(paper_date DESC);
+
+-- Individual questions extracted or entered from question papers for repeat checking
+CREATE TABLE IF NOT EXISTS test_questions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  paper_id INTEGER REFERENCES question_papers(id) ON DELETE CASCADE,
+  test_id INTEGER REFERENCES tests(id) ON DELETE SET NULL,
+  subject TEXT NOT NULL,
+  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+  question_no TEXT DEFAULT '',
+  question_text TEXT NOT NULL,
+  normalized_text TEXT NOT NULL,
+  topic TEXT DEFAULT '',
+  marks REAL,
+  difficulty TEXT NOT NULL DEFAULT 'medium' CHECK (difficulty IN ('easy','medium','hard')),
+  asked_date TEXT NOT NULL DEFAULT (date('now')),
+  created_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_tq_subject ON test_questions(subject);
+CREATE INDEX IF NOT EXISTS idx_tq_paper ON test_questions(paper_id);
+CREATE INDEX IF NOT EXISTS idx_tq_test ON test_questions(test_id);
+CREATE INDEX IF NOT EXISTS idx_tq_norm ON test_questions(normalized_text);

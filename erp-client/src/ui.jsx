@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 
 // ─── Icons (inline SVG, no dependency) ────────────────────────────────────────
 export const Icons = {
@@ -21,6 +21,10 @@ export const Icons = {
   clipboard: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M15.988 3.012A2.25 2.25 0 0 1 18 5.25v6.5A2.25 2.25 0 0 1 15.75 14H13.5v-3.379a3 3 0 0 0-.879-2.121l-3.12-3.121a3 3 0 0 0-1.402-.791A2.252 2.252 0 0 1 10.255 3h5.733ZM10.5 4.5v1.25a3.25 3.25 0 0 1-3.25 3.25H6.75v8h7a2.25 2.25 0 0 0 2.25-2.25v-10a2.25 2.25 0 0 0-2.25-2.25H10.5Z" clipRule="evenodd"/><path fillRule="evenodd" d="M3 8a.75.75 0 0 1 .75-.75H7a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 8Zm0 2.5a.75.75 0 0 1 .75-.75h4.25a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75Z" clipRule="evenodd"/></svg>,
   logout: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M3 4.25A2.25 2.25 0 0 1 5.25 2h5.5A2.25 2.25 0 0 1 13 4.25v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 0-.75-.75h-5.5a.75.75 0 0 0-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 0 0 .75-.75v-2a.75.75 0 0 1 1.5 0v2A2.25 2.25 0 0 1 10.75 18h-5.5A2.25 2.25 0 0 1 3 15.75V4.25Zm13.03 4.47a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 0 1-1.06-1.06l1.22-1.22H7.5a.75.75 0 0 1 0-1.5h6.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5Z" clipRule="evenodd"/></svg>,
   key: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M8 7a5 5 0 1 1 3.61 4.804l-1.903 1.903A1 1 0 0 1 9 14H8v1a1 1 0 0 1-1 1H6v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-2a1 1 0 0 1 .293-.707L8.196 8.39A5.002 5.002 0 0 1 8 7Zm5-3a.75.75 0 0 0 0 1.5A1.5 1.5 0 0 1 14.5 7 .75.75 0 0 0 16 7a3 3 0 0 0-3-3Z" clipRule="evenodd"/></svg>,
+  document: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4.5 2A1.5 1.5 0 0 0 3 3.5v13A1.5 1.5 0 0 0 4.5 18h11a1.5 1.5 0 0 0 1.5-1.5V7.621a1.5 1.5 0 0 0-.44-1.06l-4.12-4.122A1.5 1.5 0 0 0 11.378 2H4.5Zm2.25 8.5a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Zm0 3a.75.75 0 0 0 0 1.5h6.5a.75.75 0 0 0 0-1.5h-6.5Z" clipRule="evenodd"/></svg>,
+  database: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 2C5.8 2 3 3.34 3 5v10c0 1.66 2.8 3 7 3s7-1.34 7-3V5c0-1.66-2.8-3-7-3Zm0 2c3.2 0 5 .95 5 1s-1.8 1-5 1-5-.95-5-1 1.8-1 5-1Zm5 4.28C13.7 8.75 11.95 9 10 9s-3.7-.25-5-.72V6.87C6.24 7.57 8.05 8 10 8s3.76-.43 5-1.13v1.41Zm0 3.5C13.7 12.25 11.95 12.5 10 12.5s-3.7-.25-5-.72v-1.41C6.24 11.07 8.05 11.5 10 11.5s3.76-.43 5-1.13v1.41Z" clipRule="evenodd"/></svg>,
+  shield: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M9.661 2.237a.531.531 0 0 1 .678 0 11.947 11.947 0 0 0 7.078 2.749.5.5 0 0 1 .479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 0 1-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 0 1 .48-.425 11.947 11.947 0 0 0 7.077-2.75Zm4.196 5.954a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clipRule="evenodd"/></svg>,
+  eye: (cls='') => <svg className={cls} viewBox="0 0 20 20" fill="currentColor"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path fillRule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clipRule="evenodd"/></svg>,
 };
 
 // ─── Toast ────────────────────────────────────────────────────────────────────
@@ -34,21 +38,21 @@ export function ToastProvider({ children }) {
   }, []);
   const toast = { success: m => push('success', m), error: m => push('error', m), info: m => push('info', m) };
   const cfg = {
-    success: { icon: Icons.check('w-4 h-4'), bg: 'bg-emerald-600', bar: 'bg-emerald-400' },
-    error: { icon: Icons.warn('w-4 h-4'), bg: 'bg-red-600', bar: 'bg-red-400' },
-    info: { icon: Icons.info('w-4 h-4'), bg: 'bg-brand-600', bar: 'bg-brand-400' }
+    success: { icon: Icons.check('w-4 h-4'), bg: 'bg-emerald-600' },
+    error: { icon: Icons.warn('w-4 h-4'), bg: 'bg-red-600' },
+    info: { icon: Icons.info('w-4 h-4'), bg: 'bg-brand-600' }
   };
   return (
     <ToastCtx.Provider value={toast}>
       {children}
-      <div className="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full">
+      <div className="fixed top-3 inset-x-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2.5 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map(t => {
           const c = cfg[t.type];
           return (
-            <div key={t.id} className={`${c.bg} text-white text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 overflow-hidden relative`}>
-              <div className="shrink-0 opacity-80">{c.icon}</div>
-              <span className="flex-1 font-medium">{t.message}</span>
-              <button onClick={() => setToasts(tt => tt.filter(x => x.id !== t.id))} className="shrink-0 opacity-70 hover:opacity-100">
+            <div key={t.id} className={`${c.bg} pointer-events-auto text-white text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 overflow-hidden relative`}>
+              <div className="shrink-0 opacity-85">{c.icon}</div>
+              <span className="flex-1 font-medium leading-snug">{t.message}</span>
+              <button onClick={() => setToasts(tt => tt.filter(x => x.id !== t.id))} className="shrink-0 opacity-75 hover:opacity-100 p-1">
                 {Icons.x('w-4 h-4')}
               </button>
             </div>
@@ -62,8 +66,8 @@ export const useToast = () => useContext(ToastCtx);
 
 // ─── Button ───────────────────────────────────────────────────────────────────
 export function Button({ variant = 'primary', size = 'md', className = '', children, loading, ...props }) {
-  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none focus-visible:ring-2 focus-visible:ring-offset-1';
-  const sizes = { sm: 'px-3 py-1.5 text-xs', md: 'px-4 py-2.5 text-sm', lg: 'px-5 py-3 text-sm' };
+  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer select-none focus-visible:ring-2 focus-visible:ring-offset-1 whitespace-nowrap';
+  const sizes = { sm: 'px-3 py-2 sm:py-1.5 text-xs min-h-[36px] sm:min-h-0', md: 'px-4 py-2.5 text-sm min-h-[42px] sm:min-h-0', lg: 'px-5 py-3 text-sm min-h-[46px] sm:min-h-0' };
   const variants = {
     primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 shadow-sm focus-visible:ring-brand-500',
     secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100 shadow-sm focus-visible:ring-brand-500',
@@ -83,15 +87,15 @@ export function Card({ title, subtitle, actions, children, className = '', noPad
   return (
     <div className={`bg-white rounded-2xl ${bordered ? 'border border-slate-200' : ''} shadow-sm ${className}`}>
       {(title || actions) && (
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
-          <div>
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+          <div className="min-w-0">
             {title && <h3 className="font-semibold text-slate-800 text-sm">{title}</h3>}
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
           </div>
           {actions && <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div>}
         </div>
       )}
-      <div className={noPad ? '' : 'p-6'}>{children}</div>
+      <div className={noPad ? '' : 'p-4 sm:p-6'}>{children}</div>
     </div>
   );
 }
@@ -108,20 +112,21 @@ export function Modal({ open, onClose, title, subtitle, children, footer, wide }
     <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}>
       <div
-        className={`bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92vh] flex flex-col`}
+        className={`bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92vh] flex flex-col pb-safe`}
         onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-slate-100 shrink-0">
-          <div>
-            <h3 className="font-semibold text-slate-800">{title}</h3>
+        <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mt-2.5 sm:hidden shrink-0" />
+        <div className="flex items-start justify-between px-5 sm:px-6 pt-4 sm:pt-5 pb-3.5 sm:pb-4 border-b border-slate-100 shrink-0">
+          <div className="min-w-0">
+            <h3 className="font-semibold text-slate-800 text-base">{title}</h3>
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg p-1 ml-4 transition-colors">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg p-1.5 ml-3 transition-colors shrink-0">
             {Icons.x('w-5 h-5')}
           </button>
         </div>
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3 shrink-0">
+          <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 flex justify-end gap-2.5 sm:gap-3 shrink-0 bg-slate-50/50 sm:bg-white rounded-b-2xl">
             {footer}
           </div>
         )}
@@ -159,19 +164,20 @@ export function Field({ label, children, hint, error, required }) {
   );
 }
 
-export const inputCls = 'w-full border border-slate-200 bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all disabled:bg-slate-50 disabled:text-slate-500';
+export const inputCls = 'w-full border border-slate-200 bg-white rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all disabled:bg-slate-50 disabled:text-slate-500 min-h-[42px] sm:min-h-[38px]';
 
 // ─── Alert ───────────────────────────────────────────────────────────────────
-export function Alert({ type = 'error', children }) {
+export function Alert({ type = 'error', children, className = '' }) {
   const cfg = {
     error: { bg: 'bg-red-50 border-red-200 text-red-700', icon: Icons.warn('w-4 h-4 shrink-0 mt-0.5') },
     info: { bg: 'bg-brand-50 border-brand-200 text-brand-700', icon: Icons.info('w-4 h-4 shrink-0 mt-0.5') },
     success: { bg: 'bg-emerald-50 border-emerald-200 text-emerald-700', icon: Icons.check('w-4 h-4 shrink-0 mt-0.5') },
+    warn: { bg: 'bg-amber-50 border-amber-200 text-amber-800', icon: Icons.warn('w-4 h-4 shrink-0 mt-0.5') },
   };
-  const c = cfg[type];
+  const c = cfg[type] || cfg.error;
   return (
-    <div className={`flex items-start gap-2.5 ${c.bg} border rounded-xl px-4 py-3 text-sm`}>
-      {c.icon}<div>{children}</div>
+    <div className={`flex items-start gap-2.5 ${c.bg} border rounded-xl px-4 py-3 text-sm ${className}`}>
+      {c.icon}<div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -189,14 +195,14 @@ export function Stat({ label, value, icon, color = 'brand', trend }) {
     rose: 'bg-rose-50 text-rose-600',
   };
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wide truncate">{label}</p>
-          <p className="text-2xl font-bold text-slate-800 mt-1 tabular-nums">{value ?? '—'}</p>
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500 uppercase tracking-wide truncate">{label}</p>
+          <p className="text-xl sm:text-2xl font-bold text-slate-800 mt-1 tabular-nums">{value ?? '—'}</p>
           {trend && <p className="text-xs text-slate-400 mt-1">{trend}</p>}
         </div>
-        {icon && <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ml-3 ${colors[color]}`}>{icon}</div>}
+        {icon && <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ml-2.5 ${colors[color]}`}>{icon}</div>}
       </div>
     </div>
   );
@@ -215,8 +221,8 @@ export function Badge({ color = 'gray', children, dot }) {
   };
   const dots = { green: 'bg-emerald-500', red: 'bg-red-500', amber: 'bg-amber-500', blue: 'bg-brand-500', gray: 'bg-slate-400', violet: 'bg-violet-500', sky: 'bg-sky-500' };
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${colors[color]}`}>
-      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dots[color]}`} />}
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${colors[color] || colors.gray}`}>
+      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dots[color] || dots.gray}`} />}
       {children}
     </span>
   );
@@ -225,7 +231,7 @@ export function Badge({ color = 'gray', children, dot }) {
 // ─── Empty State ─────────────────────────────────────────────────────────────
 export function Empty({ title = 'No records found', message, action }) {
   return (
-    <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
+    <div className="flex flex-col items-center justify-center py-12 px-5 text-center">
       <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mb-3">
         {Icons.clipboard('w-6 h-6 text-slate-400')}
       </div>
@@ -249,10 +255,10 @@ export function Loading({ text = 'Loading…' }) {
 // ─── Page Header ─────────────────────────────────────────────────────────────
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
+      <div className="min-w-0">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">{title}</h1>
+        {subtitle && <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
     </div>
@@ -262,13 +268,20 @@ export function PageHeader({ title, subtitle, actions }) {
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 export function Tabs({ tabs, active, onChange }) {
   return (
-    <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
-      {tabs.map(t => (
-        <button key={t.key} onClick={() => onChange(t.key)}
-          className={`px-4 py-2 text-sm font-medium rounded-lg transition-all ${active === t.key ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-          {t.label}
-        </button>
-      ))}
+    <div className="overflow-x-auto no-scrollbar max-w-full">
+      <div className="inline-flex gap-1 p-1 bg-slate-100 rounded-xl min-w-full sm:min-w-0">
+        {tabs.map(t => (
+          <button key={t.key} onClick={() => onChange(t.key)}
+            className={`px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap flex-1 sm:flex-initial flex items-center justify-center gap-1.5 ${active === t.key ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            <span>{t.label}</span>
+            {t.badge != null && (
+              <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${active === t.key ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-600'}`}>
+                {t.badge}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -279,9 +292,9 @@ export function Pagination({ page, pages, total, perPage, onChange }) {
   const from = (page - 1) * perPage + 1;
   const to = Math.min(page * perPage, total);
   return (
-    <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-4 pb-3 border-t border-slate-100 mt-4">
       <span className="text-xs text-slate-500">Showing {from}–{to} of {total}</span>
-      <div className="flex gap-1">
+      <div className="flex items-center gap-1">
         <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>← Prev</Button>
         <span className="px-3 py-1.5 text-xs text-slate-500 font-medium">{page} / {pages}</span>
         <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>Next →</Button>
@@ -293,13 +306,21 @@ export function Pagination({ page, pages, total, perPage, onChange }) {
 // ─── Export Dropdown ─────────────────────────────────────────────────────────
 export function ExportMenu({ onExport }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const handler = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
   return (
-    <div className="relative">
+    <div className="relative" ref={ref}>
       <Button variant="secondary" size="sm" onClick={() => setOpen(o => !o)}>
         {Icons.download('w-4 h-4')} Export {Icons.chevronDown('w-3 h-3')}
       </Button>
       {open && (
-        <div className="absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-lg z-10 overflow-hidden">
+        <div className="absolute right-0 mt-1 w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-20 overflow-hidden">
           {['Excel (.xlsx)', 'CSV (.csv)', 'PDF (.pdf)'].map((label, i) => (
             <button key={i} onClick={() => { setOpen(false); onExport(['xlsx','csv','pdf'][i]); }}
               className="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
@@ -314,7 +335,18 @@ export function ExportMenu({ onExport }) {
 
 // ─── Status indicator ────────────────────────────────────────────────────────
 export function StatusPill({ value }) {
-  const map = { active: ['green', 'Active'], inactive: ['gray', 'Inactive'], completed: ['green', 'Completed'], scheduled: ['blue', 'Scheduled'], present: ['green', 'Present'], absent: ['red', 'Absent'], excused: ['amber', 'Excused'] };
+  const map = {
+    active: ['green', 'Active'],
+    inactive: ['gray', 'Inactive'],
+    completed: ['green', 'Completed'],
+    scheduled: ['blue', 'Scheduled'],
+    present: ['green', 'Present'],
+    absent: ['red', 'Absent'],
+    excused: ['amber', 'Excused'],
+    exact: ['red', 'Exact Repeat'],
+    similar: ['amber', 'Similar'],
+    new: ['green', 'Fresh'],
+  };
   const [color, label] = map[value] || ['gray', value];
   return <Badge color={color} dot>{label}</Badge>;
 }

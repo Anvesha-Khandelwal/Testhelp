@@ -136,7 +136,19 @@ export default function Reports() {
               <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-amber-50 text-amber-700 px-3 py-1.5 rounded-full border border-amber-100">Excused {excused}</span>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-50 text-brand-700 px-3 py-1.5 rounded-full border border-brand-100">Attendance {attPct}%</span>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-slate-100">
+            <div className="md:hidden space-y-2">
+              {att.map(r => (
+                <div key={r.id} className="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium text-sm text-slate-800 truncate">{r.name}</div>
+                    <div className="text-xs text-slate-500">{r.admission_no} · {r.class}{r.section ? ` (${r.section})` : ''}</div>
+                  </div>
+                  <StatusPill value={r.status} />
+                </div>
+              ))}
+              {att.length === 0 && <Empty title="No attendance data" />}
+            </div>
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-100">
               <table className="w-full text-sm">
                 <thead><tr className="bg-slate-50 border-b border-slate-100">
                   {['ID','Roll No','Name','Class','Status'].map(h => <th key={h} className="text-left text-xs font-semibold text-slate-500 px-4 py-3">{h}</th>)}
@@ -178,24 +190,41 @@ export default function Reports() {
         actions={<ExportMenu onExport={exportPerf} />}>
         {classPerf.length === 0
           ? <Empty title="No performance data yet" message="Performance data is computed once marks are entered for tests." />
-          : <div className="overflow-x-auto">
-              <table className="w-full text-sm data-table">
-                <thead><tr className="border-b border-slate-100">
-                  {PERF_COLS.map(c => <th key={c.key} className="text-left text-xs font-semibold text-slate-500 px-4 py-3 first:pl-5">{c.label}</th>)}
-                </tr></thead>
-                <tbody>
-                  {classPerf.map(r => (
-                    <tr key={r.id} className="border-b border-slate-50 hover:bg-slate-50/50">
-                      {PERF_COLS.map(c => (
-                        <td key={c.key} className="px-4 py-3 text-sm first:pl-5 first:font-medium first:text-slate-800">
-                          {r[c.key] != null ? r[c.key] : <span className="text-slate-300">—</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>}
+          : <>
+              <div className="md:hidden space-y-2.5">
+                {classPerf.map(r => (
+                  <div key={r.id} className="p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-semibold text-sm text-slate-800">{r.class_name}</div>
+                      <Badge color="blue">{r.avg_percentage != null ? `${r.avg_percentage}% Avg` : '—'}</Badge>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs text-slate-600">
+                      <div>Students: <span className="font-semibold text-slate-800">{r.total_students}</span></div>
+                      <div>High: <span className="font-semibold text-emerald-700">{r.highest_percentage ?? '—'}%</span></div>
+                      <div>Pass: <span className="font-semibold text-brand-700">{r.pass_percentage ?? '—'}%</span></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm data-table">
+                  <thead><tr className="border-b border-slate-100">
+                    {PERF_COLS.map(c => <th key={c.key} className="text-left text-xs font-semibold text-slate-500 px-4 py-3 first:pl-5">{c.label}</th>)}
+                  </tr></thead>
+                  <tbody>
+                    {classPerf.map(r => (
+                      <tr key={r.id} className="border-b border-slate-50 hover:bg-slate-50/50">
+                        {PERF_COLS.map(c => (
+                          <td key={c.key} className="px-4 py-3 text-sm first:pl-5 first:font-medium first:text-slate-800">
+                            {r[c.key] != null ? r[c.key] : <span className="text-slate-300">—</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>}
       </Card>
     </div>
   );

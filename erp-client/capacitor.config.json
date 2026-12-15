@@ -1,0 +1,16 @@
+{
+  "appId": "com.edumanager.app",
+  "appName": "EduManager",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#111e4d"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#111e4d",
+      "showSpinner": false
+    }
+  }
+}
